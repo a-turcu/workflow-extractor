@@ -64,9 +64,9 @@ When the user triggers this with "dissect my sessions" or similar:
 
 **Step 2: Generate prompt files** (one command, produces JSON manifest):
 ```bash
-cd $SKILL_DIR/src && python3.11 -m workflow_extractor.cli dissect --db ~/.copilot/session-store.db --since <SINCE> --project <PROJECT> --limit <LIMIT> --output-dir $SKILL_DIR/dissections/prompts/
+cd $SKILL_DIR/src && python3.11 -m workflow_extractor.cli dissect --db ~/.copilot/session-store.db --since <SINCE> --project <PROJECT> --limit <LIMIT> --output-dir $SKILL_DIR/dissections/prompts/ --dissections-dir $SKILL_DIR/dissections/
 ```
-Default: `--since` = 30 days ago, `--limit` = 10. Output is a JSON line with `{written, skipped, total, files: [{session_id, prompt_file}]}`.
+Default: `--since` = 30 days ago, `--limit` = 10. Output is a JSON line with `{written, skipped, total, files: [{session_id, prompt_file}]}`. Sessions that already have a dissection in `--dissections-dir` are automatically skipped.
 
 **Step 3: For each prompt file, dispatch a Haiku subagent:**
 ```
@@ -78,7 +78,13 @@ task(agent_type="task", model="claude-haiku-4.5", name="dissect-<session_id[:8]>
 
 Dispatch up to 3 subagents in parallel (background mode). Wait for completion, then dispatch next batch.
 
-**Step 4: Report summary** — List session IDs + titles from the written dissection files. Keep it brief (one line per session).
+**Step 4: Clean up prompt files** — After all subagents finish:
+```bash
+rm -rf $SKILL_DIR/dissections/prompts/
+```
+Prompts are ephemeral intermediaries; only final dissections are kept.
+
+**Step 5: Report summary** — List session IDs + titles from the written dissection files. Keep it brief (one line per session).
 
 ### Output location
 - Prompt files (intermediate): `$SKILL_DIR/dissections/prompts/`

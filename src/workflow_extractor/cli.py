@@ -1,6 +1,7 @@
 """CLI entry point for workflow extraction."""
 import argparse
 import json
+import os
 import sys
 
 from .extract import extract_sessions
@@ -108,6 +109,10 @@ def dissect_main(argv):
         help="Directory to write prompt files",
     )
     parser.add_argument(
+        "--dissections-dir",
+        help="Directory where final dissections live (used to skip already-dissected sessions)",
+    )
+    parser.add_argument(
         "--dry-run",
         action="store_true",
         help="Print prompts to stdout instead of writing files",
@@ -126,9 +131,20 @@ def dissect_main(argv):
     args = parser.parse_args(argv)
 
     from .dissect import dissect_session, dissect_all
-    from .write_dissection import write_dissection
+    from .write_dissection import write_dissection, sanitize_filename
+
+    def _already_dissected(session_id: str) -> bool:
+        """Check if a final dissection already exists for this session."""
+        if not args.dissections_dir or args.force:
+            return False
+        fname = sanitize_filename(session_id) + ".md"
+        return os.path.exists(os.path.join(args.dissections_dir, fname))
 
     if args.session:
+        if _already_dissected(args.session):
+            print(f"Skipped (dissection exists): {args.session}", file=sys.stderr)
+            print(json.dumps({"written": 0, "skipped": 1, "total": 1, "files": []}))
+            sys.exit(0)
         prompt = dissect_session(args.db, args.session)
         if not prompt:
             print(f"No turns found for session: {args.session}", file=sys.stderr)
@@ -157,6 +173,9 @@ def dissect_main(argv):
             written = 0
             skipped = 0
             for item in results:
+                if _already_dissected(item["session_id"]):
+                    skipped += 1
+                    continue
                 path = write_dissection(
                     item["prompt"], item["session_id"], args.output_dir, force=args.force
                 )
@@ -165,10 +184,8 @@ def dissect_main(argv):
                 else:
                     skipped += 1
             # Print JSON manifest for agent consumption
-            import os
             prompt_files = []
             for item in results:
-                from .write_dissection import sanitize_filename
                 fname = sanitize_filename(item["session_id"]) + ".md"
                 fpath = os.path.join(args.output_dir, fname)
                 if os.path.exists(fpath):
