@@ -10,9 +10,7 @@ Produce exactly this markdown structure:
 # Session: <descriptive title summarizing what was accomplished>
 
 **Category:** <1-2 situational tags>
-**Skills:** <list with turn numbers where each skill was invoked>
-**Agents:** <list with turn numbers and brief context for each agent>
-**Flow:** <brief description of skill/agent transitions and relationships>
+**Flow:** <1-2 sentences describing the overall conversation shape — pivots, escalations, skill/agent transitions>
 
 ## Skeleton
 1. user: <one-line description of what they did>
@@ -23,9 +21,11 @@ Produce exactly this markdown structure:
 ## Guidelines
 
 - **Category** should be situational. Choose from: greenfield feature, production debugging, legacy refactor, CI/pipeline fix, design/planning, exploration, data processing, documentation, devops, quick fix. Use 1-2 tags.
-- **Skills** and **Agents**: list each with the turn number(s) where they appear. If none were used, write "none".
-- **Flow**: describe relationships between skills and agents — what triggered what, transitions, not just a flat list. If no skills or agents were used, describe the general flow of the conversation instead.
+- **Flow**: describe the overall shape — what triggered what, transitions, pivots. Keep to 1-2 sentences.
 - **Skeleton** lines are free-form but concise (one line each). Keep it scannable.
+  - When a skill is invoked, prefix with `[skill:name]`: e.g., `user: [skill:brainstorming] proposes alternative architecture`
+  - When an agent is delegated to, prefix with `[agent:type]`: e.g., `agent: [agent:rubber-duck] validates the fix approach`
+  - Skills/agents appear inline at the turn where they're used, not as a separate field.
 - Highlight notable moments naturally (redirections, insistences, pivots) without forced taxonomy.
 - If a turn is trivial (e.g., "user says yes"), fold it into the previous line rather than giving it its own entry.
 - Do not invent information not present in the transcript.
