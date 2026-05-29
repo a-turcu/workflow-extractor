@@ -2,15 +2,20 @@
 name: workflow-extractor
 version: 0.1.0
 description: |
-  Extracts recurring workflow patterns from your Copilot CLI session history.
+  Extracts recurring workflow patterns from your Copilot CLI session history
+  and generates structured dissections of individual sessions.
   Detects which skills, agents, and tool combinations you use repeatedly,
   then generates one shareable .md file per workflow pattern. Use when asked
-  to "extract my workflows", "generate workflow cards", or "what patterns do I use".
+  to "extract my workflows", "generate workflow cards", "dissect my sessions",
+  or "what patterns do I use".
 triggers:
   - extract my workflows
   - generate my workflow cards
   - what patterns do I use
   - show my workflow patterns
+  - dissect my sessions
+  - dissect session
+  - create session dissections
 ---
 
 # Workflow Extractor
@@ -42,3 +47,21 @@ Each workflow file contains:
 - Step sequence (user actions + skill/agent involvement)
 - Skills & agents used
 - Usage stats (session count, projects, avg turns, commits)
+
+## Dissect Sessions
+
+Generate structured dissections of your coding sessions:
+
+```bash
+# Generate prompt files for all sessions
+python src/workflow_extractor/cli.py dissect --output-dir ./dissections/prompts/
+
+# Dry-run for a specific session
+python src/workflow_extractor/cli.py dissect --session <id> --dry-run
+
+# Filter by date or project
+python src/workflow_extractor/cli.py dissect --since 2026-05-01 --project myproject --limit 10
+```
+
+The `dissect` command generates prompt files. When triggered as a skill ("dissect my sessions"),
+the agent reads these prompts and produces final dissections in `./dissections/`.
