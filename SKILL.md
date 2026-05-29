@@ -22,12 +22,14 @@ triggers:
 
 Analyzes your session history to find recurring workflow patterns.
 
+**Skill location:** This skill lives in the directory containing this SKILL.md file. All paths below are relative to that directory (referred to as `$SKILL_DIR`). Determine `$SKILL_DIR` from the absolute path of this SKILL.md file.
+
 ## Usage
 
 Run the extraction pipeline:
 
 ```bash
-python src/workflow_extractor/cli.py --db ~/.copilot/session-store.db --json
+cd $SKILL_DIR/src && python3.11 -m workflow_extractor.cli --db ~/.copilot/session-store.db --json
 ```
 
 The tool outputs structured JSON describing detected workflow clusters.
@@ -58,27 +60,29 @@ Generate structured dissections of your coding sessions.
 
 When the user triggers this with "dissect my sessions" or similar:
 
-**Step 1: Generate prompt files** (one command, produces JSON manifest):
+**Step 1: Determine skill directory.** Find the absolute path of this SKILL.md and set `SKILL_DIR` to its parent directory.
+
+**Step 2: Generate prompt files** (one command, produces JSON manifest):
 ```bash
-cd /gpfs/home6/aturcu/skill/src && python3.11 -m workflow_extractor.cli dissect --db ~/.copilot/session-store.db --since <SINCE> --project <PROJECT> --limit <LIMIT> --output-dir /gpfs/home6/aturcu/skill/dissections/prompts/
+cd $SKILL_DIR/src && python3.11 -m workflow_extractor.cli dissect --db ~/.copilot/session-store.db --since <SINCE> --project <PROJECT> --limit <LIMIT> --output-dir $SKILL_DIR/dissections/prompts/
 ```
 Default: `--since` = 30 days ago, `--limit` = 10. Output is a JSON line with `{written, skipped, total, files: [{session_id, prompt_file}]}`.
 
-**Step 2: For each prompt file, dispatch a Haiku subagent:**
+**Step 3: For each prompt file, dispatch a Haiku subagent:**
 ```
 task(agent_type="task", model="claude-haiku-4.5", name="dissect-<session_id[:8]>",
-     prompt="Read the file <prompt_file_path> and follow its instructions. Output ONLY the dissection markdown starting with `# Session:`. Write the result to /gpfs/home6/aturcu/skill/dissections/<session_id>.md")
+     prompt="Read the file <prompt_file_path> and follow its instructions. Output ONLY the dissection markdown starting with `# Session:`. Write the result to $SKILL_DIR/dissections/<session_id>.md")
 ```
 
 **CRITICAL: Do NOT read the prompt files yourself. Pass the file path to the subagent. This keeps prompts out of your context.**
 
 Dispatch up to 3 subagents in parallel (background mode). Wait for completion, then dispatch next batch.
 
-**Step 3: Report summary** — List session IDs + titles from the written dissection files. Keep it brief (one line per session).
+**Step 4: Report summary** — List session IDs + titles from the written dissection files. Keep it brief (one line per session).
 
 ### Output location
-- Prompt files (intermediate): `dissections/prompts/`
-- Final dissections: `dissections/`
+- Prompt files (intermediate): `$SKILL_DIR/dissections/prompts/`
+- Final dissections: `$SKILL_DIR/dissections/`
 
 ### Flags from user
 - "since May 1" → `--since 2026-05-01`
@@ -88,7 +92,7 @@ Dispatch up to 3 subagents in parallel (background mode). Wait for completion, t
 
 ### Manual CLI usage:
 ```bash
-cd /gpfs/home6/aturcu/skill/src
+cd $SKILL_DIR/src
 # Generate prompts
 python3.11 -m workflow_extractor.cli dissect --since 2026-05-01 --limit 5 --output-dir ../dissections/prompts/
 # Dry-run one session (print to stdout)
