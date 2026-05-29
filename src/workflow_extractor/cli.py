@@ -155,14 +155,26 @@ def dissect_main(argv):
                 print()
         else:
             written = 0
+            skipped = 0
             for item in results:
                 path = write_dissection(
                     item["prompt"], item["session_id"], args.output_dir, force=args.force
                 )
                 if path:
-                    print(f"Written: {path}")
                     written += 1
-            print(f"Done. {written}/{len(results)} files written.")
+                else:
+                    skipped += 1
+            # Print JSON manifest for agent consumption
+            import os
+            prompt_files = []
+            for item in results:
+                from .write_dissection import sanitize_filename
+                fname = sanitize_filename(item["session_id"]) + ".md"
+                fpath = os.path.join(args.output_dir, fname)
+                if os.path.exists(fpath):
+                    prompt_files.append({"session_id": item["session_id"], "prompt_file": fpath})
+            manifest = {"written": written, "skipped": skipped, "total": len(results), "files": prompt_files}
+            print(json.dumps(manifest))
 
     sys.exit(0)
 

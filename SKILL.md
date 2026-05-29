@@ -50,48 +50,47 @@ Each workflow file contains:
 
 ## Dissect Sessions
 
-Generate structured dissections of your coding sessions. When triggered:
+Generate structured dissections of your coding sessions.
+
+**IMPORTANT: Do NOT invoke any other skills (no using-superpowers, no brainstorming, etc.) when executing this. This skill is self-contained.**
 
 ### Execution Flow (for the agent)
 
 When the user triggers this with "dissect my sessions" or similar:
 
-1. **Generate prompts** — Run the Python CLI to produce prompt strings:
-   ```bash
-   cd /gpfs/home6/aturcu/skill/src && python3.11 -c "
-   import json
-   from workflow_extractor.dissect import dissect_all
-   results = dissect_all('~/.copilot/session-store.db', since='<SINCE>', project='<PROJECT>', limit=<LIMIT>)
-   for r in results:
-       print(json.dumps({'session_id': r['session_id'], 'prompt_length': len(r['prompt'])}))
-   "
-   ```
-   Use user-provided filters (--since, --project, --limit) or sensible defaults (since=last month, limit=10).
-
-2. **Dissect each session** — For each session, dispatch a task agent with model `claude-haiku-4.5`:
-   ```
-   task(agent_type="task", model="claude-haiku-4.5", prompt=<the prompt string>)
-   ```
-   The prompt string is obtained by calling `dissect_session(db_path, session_id)` in Python.
-   Tell the subagent: "Follow the instructions in this prompt. Output ONLY the dissection markdown starting with `# Session:`"
-
-3. **Write results** — Write each dissection to `dissections/{session_id}.md` using the write tool.
-
-4. **Report** — Tell the user how many sessions were dissected and list them with their titles.
-
-### Skipping already-dissected sessions
-
-Check if `dissections/{session_id}.md` already exists. Skip unless user says `--force`.
-
-### Manual usage (prompt generation only):
-
+**Step 1: Generate prompt files** (one command, produces JSON manifest):
 ```bash
-# Generate prompt files for all sessions
-python3.11 src/workflow_extractor/cli.py dissect --output-dir ./dissections/prompts/
+cd /gpfs/home6/aturcu/skill/src && python3.11 -m workflow_extractor.cli dissect --db ~/.copilot/session-store.db --since <SINCE> --project <PROJECT> --limit <LIMIT> --output-dir /gpfs/home6/aturcu/skill/dissections/prompts/
+```
+Default: `--since` = 30 days ago, `--limit` = 10. Output is a JSON line with `{written, skipped, total, files: [{session_id, prompt_file}]}`.
 
-# Dry-run for a specific session
-python3.11 src/workflow_extractor/cli.py dissect --session <id> --dry-run
+**Step 2: For each prompt file, dispatch a Haiku subagent:**
+```
+task(agent_type="task", model="claude-haiku-4.5", name="dissect-<session_id[:8]>",
+     prompt="Read the file <prompt_file_path> and follow its instructions. Output ONLY the dissection markdown starting with `# Session:`. Write the result to /gpfs/home6/aturcu/skill/dissections/<session_id>.md")
+```
 
-# Filter by date or project
-python3.11 src/workflow_extractor/cli.py dissect --since 2026-05-01 --project myproject --limit 10
+**CRITICAL: Do NOT read the prompt files yourself. Pass the file path to the subagent. This keeps prompts out of your context.**
+
+Dispatch up to 3 subagents in parallel (background mode). Wait for completion, then dispatch next batch.
+
+**Step 3: Report summary** — List session IDs + titles from the written dissection files. Keep it brief (one line per session).
+
+### Output location
+- Prompt files (intermediate): `dissections/prompts/`
+- Final dissections: `dissections/`
+
+### Flags from user
+- "since May 1" → `--since 2026-05-01`
+- "only skill project" → `--project skill`
+- "limit 3" → `--limit 3`
+- "force" / "redo" → `--force` (overwrites existing)
+
+### Manual CLI usage:
+```bash
+cd /gpfs/home6/aturcu/skill/src
+# Generate prompts
+python3.11 -m workflow_extractor.cli dissect --since 2026-05-01 --limit 5 --output-dir ../dissections/prompts/
+# Dry-run one session (print to stdout)
+python3.11 -m workflow_extractor.cli dissect --session <id> --dry-run
 ```
