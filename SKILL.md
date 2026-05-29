@@ -16,6 +16,8 @@ triggers:
   - dissect my sessions
   - dissect session
   - create session dissections
+  - extract patterns
+  - find patterns
 ---
 
 # Workflow Extractor
@@ -104,3 +106,40 @@ python3.11 -m workflow_extractor.cli dissect --since 2026-05-01 --limit 5 --outp
 # Dry-run one session (print to stdout)
 python3.11 -m workflow_extractor.cli dissect --session <id> --dry-run
 ```
+
+## Extract Patterns
+
+Extract recurring interaction patterns from existing dissections.
+
+**IMPORTANT: Do NOT invoke any other skills when executing this. This skill is self-contained.**
+
+### Execution Flow (for the agent)
+
+When the user triggers with "extract patterns", "find patterns", or "what patterns do I use":
+
+**Step 1: Determine skill directory** (same as dissect).
+
+**Step 2: Generate patterns prompt** (one command, produces JSON manifest):
+```bash
+cd $SKILL_DIR/src && python3.11 -m workflow_extractor.cli patterns --dissections-dir $SKILL_DIR/dissections/ --output-dir $SKILL_DIR/workflows/
+```
+Output: `{"dissections_count": N, "prompt_file": "...", "output_dir": "..."}`
+
+**Step 3: Dispatch a subagent to extract patterns:**
+```
+task(agent_type="task", model="claude-haiku-4.5", name="extract-patterns",
+     prompt="Read the file <prompt_file> and follow its instructions. Output ONLY the pattern cards as markdown. Write each pattern to a separate file in <output_dir>/<pattern-name>.md")
+```
+
+**CRITICAL: Do NOT read the prompt file yourself. Pass the path to the subagent.**
+
+**Step 4: Clean up prompt file:**
+```bash
+rm $SKILL_DIR/workflows/_patterns_prompt.md
+```
+
+**Step 5: Report summary** — List discovered patterns (name + frequency). Keep brief.
+
+### Output location
+- Pattern cards: `$SKILL_DIR/workflows/`
+
