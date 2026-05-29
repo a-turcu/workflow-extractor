@@ -79,11 +79,106 @@ def run_pipeline(args) -> dict:
     return {"clusters": output_clusters, "total_sessions_analyzed": len(sessions)}
 
 
-def main(argv=None):
-    args = parse_args(argv)
-    result = run_pipeline(args)
+def dissect_main(argv):
+    """Entry point for the dissect subcommand."""
+    parser = argparse.ArgumentParser(
+        prog="workflow_extractor dissect",
+        description="Generate dissection prompts for coding sessions",
+    )
+    parser.add_argument(
+        "--db",
+        default="~/.copilot/session-store.db",
+        help="Path to session store database",
+    )
+    parser.add_argument(
+        "--session",
+        help="Dissect a single session by ID",
+    )
+    parser.add_argument(
+        "--since",
+        help="Only include sessions from this date (ISO format)",
+    )
+    parser.add_argument(
+        "--project",
+        help="Filter to sessions in this project directory",
+    )
+    parser.add_argument(
+        "--output-dir",
+        default="./dissections/prompts/",
+        help="Directory to write prompt files",
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Print prompts to stdout instead of writing files",
+    )
+    parser.add_argument(
+        "--limit",
+        type=int,
+        help="Maximum number of sessions to dissect",
+    )
+    parser.add_argument(
+        "--force",
+        action="store_true",
+        help="Overwrite existing dissection files",
+    )
 
-    if args.json:
+    args = parser.parse_args(argv)
+
+    from .dissect import dissect_session, dissect_all
+    from .write_dissection import write_dissection
+
+    if args.session:
+        prompt = dissect_session(args.db, args.session)
+        if not prompt:
+            print(f"No turns found for session: {args.session}", file=sys.stderr)
+            sys.exit(1)
+        if args.dry_run:
+            print(prompt)
+        else:
+            path = write_dissection(prompt, args.session, args.output_dir, force=args.force)
+            if path:
+                print(f"Written: {path}")
+            else:
+                print(f"Skipped (already exists): {args.session}", file=sys.stderr)
+    else:
+        results = dissect_all(
+            db_path=args.db,
+            since=args.since,
+            project=args.project,
+            limit=args.limit,
+        )
+        if args.dry_run:
+            for item in results:
+                print(f"--- Session: {item['session_id']} ---")
+                print(item["prompt"])
+                print()
+        else:
+            written = 0
+            for item in results:
+                path = write_dissection(
+                    item["prompt"], item["session_id"], args.output_dir, force=args.force
+                )
+                if path:
+                    print(f"Written: {path}")
+                    written += 1
+            print(f"Done. {written}/{len(results)} files written.")
+
+    sys.exit(0)
+
+
+def main(argv=None):
+    args = argv if argv is not None else sys.argv[1:]
+
+    # Check if first positional arg is a subcommand
+    if args and args[0] == "dissect":
+        return dissect_main(args[1:])
+
+    # Existing behavior
+    parsed = parse_args(args)
+    result = run_pipeline(parsed)
+
+    if parsed.json:
         print(json.dumps(result, indent=2, default=str))
     else:
         print(f"Analyzed {result['total_sessions_analyzed']} sessions")
