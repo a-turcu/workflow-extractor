@@ -50,7 +50,12 @@ Each workflow file contains:
 
 ## Dissect Sessions
 
-Generate structured dissections of your coding sessions:
+Generate structured dissections of your coding sessions. When triggered, the skill:
+1. Runs the Python CLI to generate prompts from the session store
+2. Dispatches a Haiku subagent per session to produce the dissection
+3. Writes final dissections to `./dissections/`
+
+### Manual usage (prompt generation only):
 
 ```bash
 # Generate prompt files for all sessions
@@ -63,5 +68,10 @@ python src/workflow_extractor/cli.py dissect --session <id> --dry-run
 python src/workflow_extractor/cli.py dissect --since 2026-05-01 --project myproject --limit 10
 ```
 
-The `dissect` command generates prompt files. When triggered as a skill ("dissect my sessions"),
-the agent reads these prompts and produces final dissections in `./dissections/`.
+### Automated usage (via skill trigger):
+
+Say "dissect my sessions" or "dissect session <id>" and the skill handles everything:
+- Generates prompts via Python CLI
+- Delegates each dissection to a fast/cheap subagent (Haiku)
+- Writes results to `./dissections/`
+- Reports summary when done
