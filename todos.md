@@ -1,0 +1,3 @@
+- implement stage 2 - pattern extraction
+- set the commands properly: dissect, extract, etc.
+- 

@@ -94,23 +94,24 @@ def dissect_session(db_path: str, session_id: str) -> str:
     return build_dissect_prompt(formatted, metadata)
 
 
-def dissect_all(db_path: str, since: str | None = None, project: str | None = None, limit: int | None = None) -> list[dict]:
+def dissect_all(db_path: str, since: str | None = None, project: str | None = None, limit: int | None = None, min_turns: int = 5) -> list[dict]:
     """Generate dissection prompts for all matching sessions."""
     db_path = os.path.expanduser(db_path)
     conn = sqlite3.connect(db_path)
     conn.row_factory = sqlite3.Row
 
-    query = "SELECT id FROM sessions WHERE 1=1"
-    params = []
+    query = """SELECT s.id FROM sessions s
+               WHERE (SELECT COUNT(*) FROM turns t WHERE t.session_id = s.id) >= ?"""
+    params = [min_turns]
 
     if since:
-        query += " AND created_at >= ?"
+        query += " AND s.created_at >= ?"
         params.append(since)
     if project:
-        query += " AND cwd LIKE ?"
+        query += " AND s.cwd LIKE ?"
         params.append(f"%{project}%")
 
-    query += " ORDER BY created_at"
+    query += " ORDER BY s.created_at"
     if limit:
         query += " LIMIT ?"
         params.append(limit)

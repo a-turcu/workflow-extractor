@@ -15,7 +15,7 @@ SRC_DIR = os.path.join(os.path.dirname(__file__), "..")
 
 def test_full_pipeline_produces_prompts_for_all_sessions():
     """dissect_all on fixture DB returns 5 items (one per session)."""
-    results = dissect_all(FIXTURE_DB)
+    results = dissect_all(FIXTURE_DB, min_turns=1)
     assert len(results) == 5
     session_ids = [r["session_id"] for r in results]
     assert set(session_ids) == {"s1", "s2", "s3", "s4", "s5"}
@@ -40,7 +40,7 @@ def test_formatted_turns_no_raw_xml():
     The format_turns module strips well-formed function_calls/function_results XML
     and converts tool invocations into shorthand notation.
     """
-    results = dissect_all(FIXTURE_DB)
+    results = dissect_all(FIXTURE_DB, min_turns=1)
     for item in results:
         prompt = item["prompt"]
         assert "<function_calls>" not in prompt, \
@@ -71,7 +71,7 @@ def test_cli_dissect_writes_files():
     with tempfile.TemporaryDirectory() as tmp_dir:
         result = subprocess.run(
             ["/usr/bin/python3.11", "-m", "workflow_extractor.cli", "dissect",
-             "--db", FIXTURE_DB, "--output-dir", tmp_dir, "--force"],
+             "--db", FIXTURE_DB, "--output-dir", tmp_dir, "--force", "--min-turns", "1"],
             capture_output=True, text=True, cwd=SRC_DIR,
         )
         assert result.returncode == 0, f"CLI failed: {result.stderr}"
@@ -85,7 +85,7 @@ def test_cli_dissect_limit():
     with tempfile.TemporaryDirectory() as tmp_dir:
         result = subprocess.run(
             ["/usr/bin/python3.11", "-m", "workflow_extractor.cli", "dissect",
-             "--db", FIXTURE_DB, "--output-dir", tmp_dir, "--force", "--limit", "2"],
+             "--db", FIXTURE_DB, "--output-dir", tmp_dir, "--force", "--limit", "2", "--min-turns", "1"],
             capture_output=True, text=True, cwd=SRC_DIR,
         )
         assert result.returncode == 0, f"CLI failed: {result.stderr}"

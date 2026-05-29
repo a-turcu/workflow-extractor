@@ -123,6 +123,12 @@ def dissect_main(argv):
         help="Maximum number of sessions to dissect",
     )
     parser.add_argument(
+        "--min-turns",
+        type=int,
+        default=3,
+        help="Skip sessions with fewer than this many turns (default: 3)",
+    )
+    parser.add_argument(
         "--force",
         action="store_true",
         help="Overwrite existing dissection files",
@@ -163,6 +169,7 @@ def dissect_main(argv):
             since=args.since,
             project=args.project,
             limit=args.limit,
+            min_turns=args.min_turns,
         )
         if args.dry_run:
             for item in results:

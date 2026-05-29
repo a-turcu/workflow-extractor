@@ -35,21 +35,21 @@ def test_dissect_session_includes_metadata():
 
 def test_dissect_all_returns_all_sessions():
     """dissect_all on fixture DB returns 5 items."""
-    results = dissect_all(FIXTURE_DB)
+    results = dissect_all(FIXTURE_DB, min_turns=1)
     assert len(results) == 5
 
 
 def test_dissect_all_respects_since_filter():
     """since='2026-05-05' returns fewer sessions."""
-    results_all = dissect_all(FIXTURE_DB)
-    results_filtered = dissect_all(FIXTURE_DB, since="2026-05-05")
+    results_all = dissect_all(FIXTURE_DB, min_turns=1)
+    results_filtered = dissect_all(FIXTURE_DB, since="2026-05-05", min_turns=1)
     assert len(results_filtered) < len(results_all)
     assert len(results_filtered) > 0
 
 
 def test_dissect_all_respects_limit():
     """limit=2 returns only 2 items."""
-    results = dissect_all(FIXTURE_DB, limit=2)
+    results = dissect_all(FIXTURE_DB, limit=2, min_turns=1)
     assert len(results) == 2
 
 
