@@ -26,31 +26,14 @@ Analyzes your session history to find recurring workflow patterns.
 
 **Skill location:** This skill lives in the directory containing this SKILL.md file. All paths below are relative to that directory (referred to as `$SKILL_DIR`). Determine `$SKILL_DIR` from the absolute path of this SKILL.md file.
 
-## Usage
+## Overview
 
-Run the extraction pipeline:
+This skill has two stages:
 
-```bash
-cd $SKILL_DIR/src && python3.11 -m workflow_extractor.cli --db ~/.copilot/session-store.db --json
-```
+1. **Dissect sessions** — generate a concise structured dissection (`# Session: …`) for each coding session, stored in `dissections/`.
+2. **Extract patterns** — analyze the dissections to surface recurring interaction patterns, written as pattern cards in `workflows/`.
 
-The tool outputs structured JSON describing detected workflow clusters.
-Then use the LLM to synthesize each cluster into a named workflow card.
-
-## Pipeline
-
-1. **Extract** — Read session store, fingerprint each session (skills, agents, tools, turns, files, commits)
-2. **Group** — Cluster sessions by (skills_used, agents_used) combination, minimum 3 per cluster
-3. **Synthesize** — (LLM step) Name and describe each workflow pattern from user messages
-4. **Output** — Write one .md file per workflow to ./workflows/
-
-## Output Format
-
-Each workflow file contains:
-- When to use (task type / context)
-- Step sequence (user actions + skill/agent involvement)
-- Skills & agents used
-- Usage stats (session count, projects, avg turns, commits)
+Run stage 1 first; stage 2 consumes its output.
 
 ## Dissect Sessions
 

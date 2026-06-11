@@ -73,15 +73,3 @@ def test_cli_dissect_dry_run():
     assert "Session Metadata" in result.stdout
 
 
-def test_cli_existing_behavior_preserved():
-    """subprocess test: existing --json flag still works without subcommand."""
-    result = subprocess.run(
-        ["/usr/bin/python3.11", "-m", "workflow_extractor.cli",
-         "--db", FIXTURE_DB, "--json", "--min-cluster", "3"],
-        capture_output=True,
-        text=True,
-        cwd=SRC_DIR,
-    )
-    assert result.returncode == 0, f"stderr: {result.stderr}"
-    data = json.loads(result.stdout)
-    assert "clusters" in data
