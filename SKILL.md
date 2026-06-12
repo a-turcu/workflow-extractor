@@ -150,7 +150,7 @@ List files in `$SKILL_DIR/workflows/` to find the file matching the pattern name
 **Step 2: Extract context from the pattern file.**
 From the pattern file, collect:
 - Full pattern card content (name, steps, example sessions)
-- Skill candidate status (from `## Skill Candidate` section if present)
+- Skill candidate status (from `## Skill Candidate` section if present) — **if the status is ⚠️ (already installed locally) or 🔍 (found in ecosystem), stop here** and report that this workflow is already covered by an existing skill, providing the skill name/install command from the candidate section.
 
 **Step 3: Collect relevant dissections.**
 For each session ID listed in the pattern's "Example sessions", check if `$SKILL_DIR/dissections/<session_id>.md` exists. Collect up to 5 dissection files.
