@@ -116,6 +116,12 @@ task(agent_type="task", model="claude-haiku-4.5", name="extract-patterns",
 
 **CRITICAL: Do NOT read the prompt file yourself. Pass the path to the subagent.**
 
+**Step 3.5: Annotate patterns with skill-candidate flags:**
+```bash
+cd $SKILL_DIR/src && python3.11 -m workflow_extractor.cli candidates --patterns-dir $SKILL_DIR/workflows/ --no-ecosystem
+```
+This scans local skills (`~/.agents/skills/`) and annotates each pattern file with a `## Skill Candidate` section showing status (✅ Candidate, ⚠️ already installed, or 🔍 found in ecosystem). To also search the public ecosystem (requires npm/npx), omit `--no-ecosystem`.
+
 **Step 4: Clean up prompt file:**
 ```bash
 rm $SKILL_DIR/workflows/_patterns_prompt.md
@@ -125,4 +131,44 @@ rm $SKILL_DIR/workflows/_patterns_prompt.md
 
 ### Output location
 - Pattern cards: `$SKILL_DIR/workflows/`
+
+## Generate Skill
+
+Generate a `SKILL.md` from a workflow pattern card by handing off to `writing-skills`.
+
+**IMPORTANT: Do NOT invoke any other skills except `writing-skills` when executing this. This skill is self-contained up to that handoff.**
+
+### When to invoke
+
+When the user says "generate skill from <pattern-name>", "create a skill for <pattern>", or similar.
+
+### Execution Flow
+
+**Step 1: Find the pattern file.**
+List files in `$SKILL_DIR/workflows/` to find the file matching the pattern name (use the slug, e.g. "job failure fix" → look for a file containing those words). Read it to confirm.
+
+**Step 2: Extract context from the pattern file.**
+From the pattern file, collect:
+- Full pattern card content (name, steps, example sessions)
+- Skill candidate status (from `## Skill Candidate` section if present)
+
+**Step 3: Collect relevant dissections.**
+For each session ID listed in the pattern's "Example sessions", check if `$SKILL_DIR/dissections/<session_id>.md` exists. Collect up to 5 dissection files.
+
+**Step 4: Invoke `writing-skills` with this brief:**
+```
+task(agent_type="general-purpose", name="generate-skill-<slug>",
+     prompt="Use the writing-skills skill to create a SKILL.md for the following workflow pattern.
+
+PATTERN CARD:
+<paste full content of pattern file>
+
+EXAMPLE SESSIONS (for context on how this workflow actually plays out):
+<paste up to 5 dissection file contents>
+
+Save the resulting SKILL.md to $SKILL_DIR/generated-skills/<slug>/SKILL.md.
+The skill should be self-contained, with clear triggers, and prescriptive execution instructions.")
+```
+
+**Step 5: Report** — Show the path to the generated SKILL.md and remind the user to review and test it before publishing.
 
