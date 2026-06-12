@@ -178,6 +178,62 @@ def patterns_main(argv):
     sys.exit(0)
 
 
+def candidates_main(argv):
+    """Entry point for the candidates subcommand."""
+    parser = argparse.ArgumentParser(
+        prog="workflow_extractor candidates",
+        description="Annotate pattern files with skill-candidate flags",
+    )
+    parser.add_argument(
+        "--patterns-dir",
+        default="./workflows/",
+        help="Directory containing pattern .md files",
+    )
+    parser.add_argument(
+        "--skills-dir",
+        action="append",
+        default=None,
+        help="Directory to scan for local skills (repeatable). Default: ~/.agents/skills",
+    )
+    parser.add_argument(
+        "--no-ecosystem",
+        action="store_true",
+        help="Skip ecosystem search (faster, offline)",
+    )
+
+    args = parser.parse_args(argv)
+
+    from .skill_candidate import annotate_pattern_file
+
+    patterns_dir = os.path.expanduser(args.patterns_dir)
+    if not os.path.isdir(patterns_dir):
+        print(f"No patterns directory found: {patterns_dir}", file=sys.stderr)
+        sys.exit(1)
+
+    results = []
+    for fname in sorted(os.listdir(patterns_dir)):
+        if not fname.endswith(".md") or fname.startswith("_") or fname == "patterns.md":
+            continue
+        fpath = os.path.join(patterns_dir, fname)
+        result = annotate_pattern_file(
+            fpath,
+            local_skills_dirs=args.skills_dir,
+            search_ecosystem_flag=not args.no_ecosystem,
+        )
+        if result:
+            results.append({
+                "file": fname,
+                "pattern": result.pattern_name,
+                "frequency": result.frequency,
+                "local_match": result.local_match,
+                "ecosystem_match": result.ecosystem_match,
+                "candidate": result.local_match is None and result.ecosystem_match is None and result.frequency >= 3,
+            })
+
+    print(json.dumps({"annotated": len(results), "patterns": results}))
+    sys.exit(0)
+
+
 def main(argv=None):
     args = argv if argv is not None else sys.argv[1:]
 
@@ -185,11 +241,14 @@ def main(argv=None):
         return dissect_main(args[1:])
     if args and args[0] == "patterns":
         return patterns_main(args[1:])
+    if args and args[0] == "candidates":
+        return candidates_main(args[1:])
 
     print(
-        "usage: workflow_extractor {dissect,patterns} [options]\n"
-        "  dissect   Generate dissection prompts for coding sessions\n"
-        "  patterns  Extract recurring patterns from session dissections",
+        "usage: workflow_extractor {dissect,patterns,candidates} [options]\n"
+        "  dissect     Generate dissection prompts for coding sessions\n"
+        "  patterns    Extract recurring patterns from session dissections\n"
+        "  candidates  Annotate pattern files with skill-candidate flags",
         file=sys.stderr,
     )
     sys.exit(2)
